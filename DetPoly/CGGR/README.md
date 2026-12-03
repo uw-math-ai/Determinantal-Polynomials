@@ -40,9 +40,12 @@ Mathlib primitives, and states Theorem 1.1 as published (`CGGR.Theorem_1_1`): fe
 cut-transposes at cuts, then a diagonal equivalence with `B`. Its docstring lists the differences
 from the paper's statement. (The LaTeX source also contains a commented-out draft of the theorem,
 with steps at `∅` and `[n]` and each step up to diagonal similarity; that is not the published
-statement.) `Main.lean` proves it from the proof's chains (the same notion, with lists instead of
-`ℕ`-indexed sequences), proves that each restated definition equals the project's (by `rfl`), and
-pins the axioms with `#guard_msgs`. `lake comparator` (`comparator.json`, challenge
+statement.) `Main.lean` proves it from the proof's chains, proves that each restated definition
+equals the project's (by `rfl`), and pins the axioms with `#guard_msgs`. The one restated
+definition that differs is `IsCutTranspose`: like the paper, it uses the factorization with `q` the
+first nonzero row of `A[X, X̄]` and `u` the first nonzero column of `A[X̄, X]`, so the statement
+assumes `[LinearOrder n]`. The proof's chains may use any factorization. `Main.lean` redoes them
+with the paper's (`exists_cutTransposes_of_cutSeq`, via `DiagSimilar.cutTranspose`). `lake comparator` (`comparator.json`, challenge
 `Audit/CGGRChallenge.lean`) checks `CGGR.theorem_1_1` and `CGGR.theorem_1_1_of_loewy` against
 `Statement.lean`. Keep
 `Statement.lean` importing only Mathlib.
@@ -321,7 +324,8 @@ Given irreducible `A` and `B` over `𝔽` with the same principal minors:
 ## Design decisions (keep them)
 
 - **Factors are explicit.** `cutTranspose A X p q u v` takes the rank-one factors as arguments.
-  `IsCutTransposeAt` only says that some factorization exists. Following the convention from
+  `IsCutTransposeAt` only says that some factorization exists. (Only the audited statement fixes
+  the paper's factorization; `Main.lean` converts.) Following the convention from
   `DetPoly/CutTranspose.lean`, factors are total functions `n → 𝔽`, and the hypotheses about them
   are guarded by `i ∈ X`.
 - **Chains record cut sets, not matrices.** `CutSeq A Xs C` does this, and chain endpoints are

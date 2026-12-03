@@ -42,15 +42,11 @@ be read: what remains to audit is this file. `Main.lean` also pins the axioms of
 
 1. **`n ≥ 1`** (`[Nonempty n]`). For `n = 0` the bound `k < 2n` cannot be met, while any two
    `0 × 0` matrices are irreducible and have the same principal minors.
-2. **Any factorization.** The paper fixes the rank-one factorizations of the cross blocks (`q` is
-   the first nonzero row of `A[X, X̄]`, `u` the first nonzero column of `A[X̄, X]`), which needs an
-   order on the indices. Here a cut-transpose may use any factorization. Since the chain ends with
-   a diagonal equivalence, this changes nothing. Every matrix along a chain is irreducible, and for
-   irreducible matrices, cut-transposes of diagonally similar matrices at the same cut, with any
-   factorizations, are diagonally similar (`Matrix.DiagSimilar.cutTranspose`; the case of a single
-   matrix is CGGR Remark 2.11). So the chain from `A` at the same sets with the paper's
-   factorizations stays diagonally similar to the given one, step by step, and also ends
-   diagonally equivalent to `B`.
+2. **Any finite linearly ordered index set.** The paper indexes rows and columns by
+   `[n] = {1, …, n}`, and Definition 2.10 uses its order: `q` is the *first* nonzero row of
+   `A[X, X̄]` and `u` the *first* nonzero column of `A[X̄, X]`. Here the indices are any finite
+   type `n` with a linear order (`[LinearOrder n]`). For `Fin m` this is the paper's setting, and
+   every finite linear order is isomorphic to some `Fin m`.
 3. **`ct(A, X)` for every `X`.** The paper defines `ct(A, X)` only for cuts `X` of irreducible `A`.
    `cutTranspose` below is the paper's block formula, defined for every `X`. `Theorem_1_1` applies
    it only at cuts.
@@ -68,7 +64,11 @@ namespace CGGR
 
 open scoped Matrix
 
-variable {𝔽 n : Type*} [Field 𝔽] [Fintype n] [DecidableEq n]
+variable {𝔽 n : Type*} [Field 𝔽] [Fintype n]
+
+section DecidableEq
+
+variable [DecidableEq n]
 
 /-- Principal minor equivalence (CGGR §2.1, `A ~PME B`): `det A[S] = det B[S]` for every
 `S ⊆ [n]`, where `A[S]` is the principal submatrix with rows and columns in `S`. -/
@@ -112,10 +112,32 @@ def DiagSimilar (A B : Matrix n n 𝔽) : Prop :=
 def DiagEquivalent (A B : Matrix n n 𝔽) : Prop :=
   DiagSimilar A B ∨ DiagSimilar A Bᵀ
 
-/-- One cut-transpose (CGGR Definition 2.10): `X` is a cut of `A`, and `A' = ct(A, X)` for some
-rank-one factorizations of the cross blocks of `X`. -/
+end DecidableEq
+
+section Order
+
+/-! The rest of the file needs an order on the indices, which also decides equality. -/
+
+variable [LinearOrder n]
+
+/-- `q` is the first nonzero row of `A[X, X̄]` (CGGR Definition 2.10): on `X̄`, `q` is row `i₀`
+of `A`, where `i₀` is the least element of `X` with `A[i₀, X̄] ≠ 0`. -/
+def IsFirstNonzeroRow (A : Matrix n n 𝔽) (X : Finset n) (q : n → 𝔽) : Prop :=
+  ∃ i₀ ∈ X, (∃ j ∉ X, A i₀ j ≠ 0) ∧ (∀ i ∈ X, i < i₀ → ∀ j ∉ X, A i j = 0) ∧
+    ∀ j ∉ X, q j = A i₀ j
+
+/-- `u` is the first nonzero column of `A[X̄, X]` (CGGR Definition 2.10): on `X̄`, `u` is column
+`j₀` of `A`, where `j₀` is the least element of `X` with `A[X̄, j₀] ≠ 0`. -/
+def IsFirstNonzeroCol (A : Matrix n n 𝔽) (X : Finset n) (u : n → 𝔽) : Prop :=
+  ∃ j₀ ∈ X, (∃ i ∉ X, A i j₀ ≠ 0) ∧ (∀ j ∈ X, j < j₀ → ∀ i ∉ X, A i j = 0) ∧
+    ∀ i ∉ X, u i = A i j₀
+
+/-- One cut-transpose (CGGR Definition 2.10): `X` is a cut of `A`, `q` is the first nonzero row
+of `A[X, X̄]`, `u` is the first nonzero column of `A[X̄, X]`, `p` and `v` are such that
+`A[X, X̄] = p qᵀ` and `A[X̄, X] = u vᵀ`, and `A' = ct(A, X)`. -/
 def IsCutTranspose (A : Matrix n n 𝔽) (X : Finset n) (A' : Matrix n n 𝔽) : Prop :=
-  IsCut A X ∧ ∃ p q u v : n → 𝔽, IsCutFactorization A X p q u v ∧ A' = cutTranspose A X p q u v
+  IsCut A X ∧ ∃ p q u v : n → 𝔽, IsFirstNonzeroRow A X q ∧ IsFirstNonzeroCol A X u ∧
+    IsCutFactorization A X p q u v ∧ A' = cutTranspose A X p q u v
 
 /-- The right-hand side of Theorem 1.1, with `N = 2n` (cut-transpose equivalence, CGGR
 Definition 2.14, with fewer than `N` cut-transposes): there are `k < N`, sets `X 0, …, X (k-1)` and
@@ -125,13 +147,16 @@ def CutTransposeEquivalent (N : ℕ) (A B : Matrix n n 𝔽) : Prop :=
   ∃ (k : ℕ) (X : ℕ → Finset n) (M : ℕ → Matrix n n 𝔽), k < N ∧ M 0 = A ∧
     (∀ i < k, IsCutTranspose (M i) (X i) (M (i + 1))) ∧ DiagEquivalent (M k) B
 
+end Order
+
 /-- **CGGR Theorem 1.1.** For irreducible `n × n` matrices `A` and `B` over a field, with `n ≥ 1`,
 the corresponding principal minors are equal iff fewer than `2n` cut-transposes, each at a cut,
 lead from `A` to a matrix diagonally equivalent to `B`.
 
-It quantifies over all fields in universe `v` and all index types in universe `u`. -/
+It quantifies over all fields in universe `v` and all finite linearly ordered index types in
+universe `u`. -/
 def Theorem_1_1.{u, v} : Prop :=
-  ∀ (𝔽 : Type v) [Field 𝔽] (n : Type u) [Fintype n] [DecidableEq n] [Nonempty n]
+  ∀ (𝔽 : Type v) [Field 𝔽] (n : Type u) [Fintype n] [LinearOrder n] [Nonempty n]
     (A B : Matrix n n 𝔽), IsIrreducible A → IsIrreducible B →
       (PrincipalMinorEquivalent A B ↔ CutTransposeEquivalent (2 * Fintype.card n) A B)
 
