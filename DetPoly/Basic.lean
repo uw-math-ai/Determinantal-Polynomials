@@ -9,11 +9,12 @@ module
 public import Mathlib
 
 /-!
-# Determinantal Polynomials
+# Submatrices and determinantal polynomials
 
-Lean 4 formalization of Theorem 4.1 from
-[arXiv:2309.00806](https://arxiv.org/abs/2309.00806) (Al Ahmadieh '23),
-characterizing the fiber of a point in the image of the principal minor map.
+Basic notation used throughout the project: the submatrix `A[S, T]` (`Matrix.finsetSubmatrix`),
+the principal submatrix `A[S]` (`Matrix.principalSubmatrix`), the matrix `diag(x) + A` over
+`MvPolynomial n R` (`Matrix.mvCharmatrix`) and its determinant, the determinantal polynomial
+`f_A` (`Matrix.detpoly`).
 -/
 @[expose] public noncomputable section
 open MvPolynomial Matrix
@@ -42,10 +43,6 @@ theorem Matrix.det_principalSubmatrix (A : Matrix n n R) (S : Finset n) :
       @det _ _ (Subtype.fintype (· ∈ S)) _ _ (A.toSquareBlockProp (· ∈ S)) := by
   convert rfl using 2
   exact (A.principalSubmatrix_eq_toSquareBlockProp S).symm
-
-/-- The Rayleigh difference `Δᵢⱼ(f) = ∂ᵢf ∂ⱼf - f ∂ᵢ∂ⱼf`. -/
-def rayleighDiff (i j : n) (f : MvPolynomial n R) : MvPolynomial n R :=
-  pderiv i f * pderiv j f - f * pderiv i (pderiv j f)
 
 /-- `diag(x₁,…,xₙ) + A`. -/
 abbrev Matrix.mvCharmatrix (A : Matrix n n R) : Matrix n n (MvPolynomial n R) :=

@@ -11,8 +11,7 @@ public import DetPoly.CGGR.Definitions
 # Principal minor equivalence (CGGR, step 1)
 
 * `principalMinorEquivalent_iff_detpoly_eq`: principal minor equivalence is equality of the
-  determinantal polynomials `f_A = det(diag(x) + A)`, the language of the Al Ahmadieh part of
-  this repository.
+  determinantal polynomials `f_A = det(diag(x) + A)`.
 * `principalMinorEquivalent_cutTranspose`: CGGR Lemma 2.12 (Al Ahmadieh, Lemma 4.5). It holds for
   every factorization and needs no irreducibility.
 * `CutTransposeEquivalentVia.principalMinorEquivalent`: the easy direction of CGGR Theorem 1.1.

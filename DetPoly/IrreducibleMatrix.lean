@@ -33,10 +33,8 @@ The characterizations assume `[Finite n]`. `IsIndecomposable` quantifies over eq
 `Fin i ⊕ Fin j ≃ n`, so it holds vacuously for infinite `n`.
 
 Mathlib's `Matrix.IsIrreducible` asks for paths of positive length, so it makes `!![0]`
-reducible. `IsIndecomposable` makes `!![0]` irreducible, consistent with Lemma 5.1 (`x + a` is
-irreducible).
-
-The `0 × 0` matrix is irreducible, but `f_A = 1` is not an irreducible polynomial.
+reducible. `IsIndecomposable` makes `!![0]` irreducible, consistent with
+Chatterjee–Ghosh–Gurjar–Raj, Definition 2.2. The `0 × 0` matrix is irreducible too.
 
 To prove `A.IsIrred`, use `by_contra hred` and `isReducible_iff_exists_set` (or the `Finset`
 version). `intro` on an `IsIrred` goal unfolds `IsIndecomposable`.

@@ -10,8 +10,8 @@ public import Mathlib
 
 /-! # Diagonal similarity and diagonal equivalence
 
-`DiagSimilar` means diagonal conjugacy. `DiagEquivalent` also permits transpose,
-following Al Ahmadieh, "The fiber of the principal minor map".
+`DiagSimilar` means diagonal conjugacy. `DiagEquivalent` also permits transpose
+(Chatterjee–Ghosh–Gurjar–Raj (CGGR), §2.4).
 -/
 
 @[expose] public section
@@ -53,7 +53,7 @@ theorem diagSimilar_iff_forall_apply {M N : Matrix n n R} :
   · ext i j
     simp [diagonal_mul, mul_diagonal, h i j]
 
-/-- Diagonal similarity, allowing a transpose, as in the principal minor paper. -/
+/-- Diagonal similarity, allowing a transpose (CGGR §2.4). -/
 def DiagEquivalent (M N : Matrix n n R) : Prop :=
   DiagSimilar M N ∨ DiagSimilar M Nᵀ
 

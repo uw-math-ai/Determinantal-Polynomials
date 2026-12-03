@@ -15,9 +15,12 @@ equivalent to the other.
 - Theorems 1.2 and 1.3 (polynomial-time algorithms) are out of scope. Do not reintroduce them as
   "there exists a Boolean decider" statements. Those are trivially true by classical choice, which
   is why they were removed.
-- The repository's other project is Al Ahmadieh, *The fiber of the principal minor map*
-  (`ahmadieh.tex` at the root). It shares infrastructure with this one: `Matrix.detpoly`,
-  `Matrix.mvCharmatrix`, `DetPoly/Lemma-4-3.lean`, and the dependency on Loewy's theorem.
+- The repository used to hold a second project, on Al Ahmadieh, *The fiber of the principal minor
+  map* (arXiv:2309.00806), and the group's Lean warmup exercises (`LEAN_Warmup/`). Both were
+  removed on 2026-12-03, together with the Al Ahmadieh-only files `DetPoly/Theorem2_3.lean`,
+  `DetPoly/DesnanotJacobi.lean`, `DetPoly/Gluing.lean` and `DetPoly/Lemma-4-3.lean`, and the
+  declarations `rayleighDiff` (`Basic.lean`) and the cut-transpose "harmlessness" criteria
+  (`CutTranspose.lean`). Recover them from commit `07292fd`.
 
 ## Current state
 
@@ -484,10 +487,6 @@ uses diagonal similarity of principal submatrices only through `DiagSimilar.cycl
   `Fin.val_castSucc`).
 - **Declaration order in `GenericDiagonal.lean`.** `adjugate_cutTranspose_diagSimilar` now sits
   after `IsIrred.adjugate` (its proof uses it), just before `CutSeq.of_adjugate_add_diagonal`.
-- **Name clash to avoid.** `LEAN_Warmup/ClaudeMathlib.lean` has a sorried `Matrix.coeff_detpoly`,
-  in a different form. The CGGR lemma is named `coeff_detpoly_compl` so that the two libraries
-  can be imported together. The 2026-11-22 names were checked against `DetPoly/` and
-  `LEAN_Warmup/`: no clashes.
 - **Style linters only run under `lake build`.** `lake env lean <file>` reports errors and the
   unused-variable/section-variable linters, but not `longLine`, `style.show`, `haveILetI` or
   `unusedDecidableInType`. Run `lake build DetPoly.CGGR` before reporting a file as clean.
@@ -510,13 +509,11 @@ uses diagonal similarity of principal submatrices only through `DiagSimilar.cycl
 
 - `DetPoly/Basic.lean`: `finsetSubmatrix`, `principalSubmatrix`, `mvCharmatrix`, `detpoly`.
 - `DetPoly/Cut.lean`: `HasCut`, `HasCut.compl`, `rank_le_one_iff_eq_vecMulVec`.
-- `DetPoly/CutTranspose.lean`: `cutTranspose`, `collapseCompl`, `HasCut.exists_factors`, and the
-  "harmlessness" criteria `IsIrred.diagEquivalent_cutTranspose_iff`.
-- `DetPoly/Gluing.lean`: `diagSimilar_transpose_iff_collapseCompl` and relatives.
+- `DetPoly/CutTranspose.lean`: `cutTranspose`, `collapseCompl`, `cutTranspose_compl`,
+  `HasCut.exists_factors`.
 - `DetPoly/DiagSimilar.lean`: `DiagSimilar`, `DiagEquivalent`, `diagSimilar_iff_forall_apply`.
 - `DetPoly/IrreducibleMatrix.lean`: `IsIrred` (an `abbrev` for `Matrix.IsIndecomposable`),
   `isReducible_iff_exists_set`, `IsIrred.exists_ne_zero`.
-- `DetPoly/DesnanotJacobi.lean`: Desnanot–Jacobi, and the generic-matrix technique.
 
 No file outside `DetPoly/CGGR/` was edited in the 2026-11-21 and 2026-11-22 sessions, except the
 root import list `DetPoly/CGGR.lean` (now also imports `DetPoly.CGGR.Invariance`,
@@ -552,9 +549,6 @@ of them, say so in your report.
 - **Style.** Every file starts with `module`, uses `public import` and opens
   `@[expose] public section`. Follow Mathlib style and give main results docstrings. CGGR files
   carry `Authors: Claude`.
-- **Never import the counterexample files.** Do not add `LEAN_Warmup/Anders/Counterexample.lean`
-  or `CounterexampleFamily.lean` to any import list. They deliberately restate core names, which
-  would clash.
 - **Git.** Everything under `DetPoly/CGGR/` is uncommitted on branch `anders-cggrfast`. Do not
   commit, push or merge branches unless the user asks.
 - **Mathlib.** If something looks worth contributing to Mathlib, tell the user. Mathlib requires

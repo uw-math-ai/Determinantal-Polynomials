@@ -17,9 +17,8 @@ public import DetPoly.CGGR.PrincipalMinors
 CGGR reduce Theorem 1.1 to matrices with nonzero off-diagonal entries by replacing `A` with
 `(A + D)^adj` for a well-chosen diagonal `D` (Claim 4.1). That needs `|𝔽| > 10 n⁵` and, for small
 fields, a field extension. We instead take the generic diagonal `D = diag(x₁, …, xₙ)` over
-`𝔽(x) = Frac 𝔽[x]` (`genericCharmatrix`), as the Al Ahmadieh part of this repository does:
-`A.genericCharmatrix.adjugate` is the matrix of `Matrix.hasCut_adjPoly_of_hasCut`
-(`adjugate_genericCharmatrix`).
+`𝔽(x) = Frac 𝔽[x]` (`genericCharmatrix`): `A.genericCharmatrix.adjugate` is the adjugate of
+`diag(x) + A` (`Matrix.mvCharmatrix`) mapped into `𝔽(x)` (`adjugate_genericCharmatrix`).
 
 * `offDiagNeZero_adjugate_genericCharmatrix`: Hartfiel–Loewy, Theorem 1 (Al Ahmadieh, Lemma 4.2),
   from `CGGR.HartfielLoewy`.
@@ -74,7 +73,7 @@ def genericCharmatrix (A : Matrix n n 𝔽) : Matrix n n (genericField 𝔽 n) :
   A.map (genericMap 𝔽 n) + diagonal (genericDiag 𝔽 n)
 
 omit [Fintype n] in
-/-- `genericCharmatrix` is the repository's `mvCharmatrix`, viewed over the fraction field. -/
+/-- `genericCharmatrix` is `mvCharmatrix`, viewed over the fraction field. -/
 theorem genericCharmatrix_eq (A : Matrix n n 𝔽) :
     A.genericCharmatrix =
       A.mvCharmatrix.map (algebraMap (MvPolynomial n 𝔽) (genericField 𝔽 n)) := by
@@ -82,7 +81,8 @@ theorem genericCharmatrix_eq (A : Matrix n n 𝔽) :
   by_cases h : i = j <;>
     simp [genericCharmatrix, mvCharmatrix, genericMap, genericDiag, h, add_comm]
 
-/-- The adjugate of `genericCharmatrix` is the matrix of `Matrix.hasCut_adjPoly_of_hasCut`. -/
+/-- The adjugate of `genericCharmatrix` is the adjugate of `mvCharmatrix`, viewed over the
+fraction field. -/
 theorem adjugate_genericCharmatrix (A : Matrix n n 𝔽) :
     A.genericCharmatrix.adjugate =
       A.mvCharmatrix.adjugate.map (algebraMap (MvPolynomial n 𝔽) (genericField 𝔽 n)) := by
