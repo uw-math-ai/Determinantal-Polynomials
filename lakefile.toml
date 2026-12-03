@@ -32,3 +32,9 @@ name = "DetPoly"
 # sees these declarations. Files here may import `DetPoly`, but not the other way around.
 [[lean_lib]]
 name = "LEAN_Warmup"
+
+# Comparator challenges (see `comparator.json`): audited statements restated with `sorry`. Not a
+# default target, and never imported, since each reuses the name of the theorem it restates.
+[[lean_lib]]
+name = "Audit"
+globs = ["Audit.+"]

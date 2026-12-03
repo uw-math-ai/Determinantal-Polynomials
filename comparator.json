@@ -1,0 +1,14 @@
+{
+  "challenge_module": "Audit.CGGRChallenge",
+  "solution_module": "DetPoly.CGGR.Main",
+  "theorem_names": [
+    "CGGR.theorem_1_1",
+    "CGGR.theorem_1_1_of_loewy"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
