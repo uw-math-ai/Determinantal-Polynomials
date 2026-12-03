@@ -30,13 +30,12 @@ principal minor equivalence of matrices* (STOC 2025).
 
 **To audit the statement, read `CGGR.Statement`.** It imports only Mathlib, defines every notion
 in the theorem, and states it as published as `CGGR.Theorem_1_1`. `CGGR.Main` proves it
-(`CGGR.theorem_1_1_of_loewy`, and the `sorry`-dependent `CGGR.theorem_1_1`) and pins the axioms
-with `#guard_msgs`. `lake comparator` checks `CGGR.theorem_1_1_of_loewy` against
-`Audit/CGGRChallenge.lean`.
+(`CGGR.theorem_1_1_of_loewy`, and the unconditional `CGGR.theorem_1_1`) and pins the axioms
+with `#guard_msgs`. `lake comparator` checks both against `Audit/CGGRChallenge.lean`.
 
 The top-level proof
-`Matrix.cggr_theorem_1_1_of_hyps` is assembled from the lemmas below and uses no `sorry`; it
-takes Loewy's theorem and CGGR Lemma 3.1 as hypotheses. By step:
+`Matrix.cggr_theorem_1_1_of_hyps` is assembled from the lemmas below; it takes Loewy's theorem
+and CGGR Lemma 3.1 as hypotheses. By step:
 
 1. `CGGR.PrincipalMinors`: basics of principal minor equivalence, the link to `detpoly`, and
    CGGR Lemma 2.12.
@@ -56,8 +55,8 @@ takes Loewy's theorem and CGGR Lemma 3.1 as hypotheses. By step:
 `CGGR.Hypotheses` names the two results CGGR use without proof in the conference version
 (Loewy's theorem and the base case `n = 4`). The base case is proved in `CGGR.BaseCaseFour`
 (`Matrix.baseCaseFour_holds`, using only Hartfiel–Loewy), so `Matrix.cggr_theorem_1_1_of_loewy`
-assumes only Loewy's theorem, whose `sorry` is `Matrix.loewyNoCut_holds`.
+assumes only Loewy's theorem, which `Matrix.loewyNoCut_holds` supplies from `DetPoly/Loewy/`.
 
-`DetPoly/CGGR/README.md` has the status, proof hints for every `sorry`, the deliberate deviations
-from the paper, and the working rules for this directory.
+`DetPoly/CGGR/README.md` has the status, the deliberate deviations from the paper, and the
+working rules for this directory.
 -/

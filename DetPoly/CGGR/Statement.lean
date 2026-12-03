@@ -29,12 +29,14 @@ from Mathlib primitives (`Matrix.det`, `Matrix.rank`, `Matrix.submatrix`, `Matri
 ## How the proof is checked
 
 The proof is in `DetPoly/CGGR/Main.lean`. `lake comparator` (configured by `comparator.json`,
-with the challenge `Audit/CGGRChallenge.lean`) checks that
-`CGGR.theorem_1_1_of_loewy : LoewyTheorem.{u, max u v} → Theorem_1_1.{u, v}` proves exactly this
-statement, uses only the axioms `propext`, `Classical.choice` and `Quot.sound`, and is accepted by
-Lean's kernel. Nothing in `Main.lean` needs to be read: what remains to audit is this file. The
-unconditional `CGGR.theorem_1_1` depends in addition on `sorryAx`, through the unproved
-`Matrix.loewyNoCut_holds`. `Main.lean` also pins the axioms of both with `#guard_msgs`.
+with the challenge `Audit/CGGRChallenge.lean`) checks that `CGGR.theorem_1_1 : Theorem_1_1.{u, v}`
+proves exactly this statement, unconditionally (Loewy's theorem is proved in `DetPoly/Loewy/`),
+uses only the axioms `propext`, `Classical.choice` and `Quot.sound`, and is accepted by Lean's
+kernel. It checks the same for
+`CGGR.theorem_1_1_of_loewy : LoewyTheorem.{u, max u v} → Theorem_1_1.{u, v}`, the CGGR-specific
+argument with Loewy's theorem as a hypothesis. Nothing in `Main.lean` or `DetPoly/Loewy/` needs to
+be read: what remains to audit is this file. `Main.lean` also pins the axioms of both with
+`#guard_msgs`.
 
 ## Differences from the paper's statement
 
@@ -55,8 +57,9 @@ unconditional `CGGR.theorem_1_1` depends in addition on `sorryAx`, through the u
 4. **Vectors on all of `[n]`.** The factors `p, v ∈ 𝔽^X` and `q, u ∈ 𝔽^X̄` are functions on all of
    `n`, of which only the relevant entries are used.
 
-Not formalized: the polynomial-time algorithm (CGGR Theorem 1.2), and Loewy's theorem (see
-`LoewyTheorem`). The theorem holds over every field, with no bound on its size.
+Not formalized: the polynomial-time algorithm (CGGR Theorem 1.2). Loewy's theorem (see
+`LoewyTheorem`) is proved separately, in `DetPoly/Loewy/`. The theorem holds over every field,
+with no bound on its size.
 -/
 
 @[expose] public section
@@ -136,7 +139,10 @@ def Theorem_1_1.{u, v} : Prop :=
 with no cut is diagonally equivalent to every matrix with the same principal minors. Loewy states
 it over an arbitrary field. His hypothesis, that for every partition of `[n]` into `α` and `β` with
 `|α|, |β| ≥ 2`, `rank A[α, β] ≥ 2` or `rank A[β, α] ≥ 2`, says that `A` has no cut. CGGR cite it
-without proof. It is not formalized; `CGGR.theorem_1_1_of_loewy` takes it as a hypothesis.
+without proof. It is proved in `DetPoly/Loewy/` (`Matrix.Loewy.loewyNoCut`, transported by
+`CGGR.loewyTheorem_iff`), which gives the unconditional `CGGR.theorem_1_1`.
+`CGGR.theorem_1_1_of_loewy` takes it as a hypothesis, so that the CGGR-specific argument is also
+checked on its own. It needs auditing only for that conditional statement.
 
 The proof applies it over the field of rational functions `𝔽(x_i : i ∈ n)`, which lives in
 universe `max u v` when `𝔽 : Type v` and `n : Type u`. That is why `theorem_1_1_of_loewy` assumes

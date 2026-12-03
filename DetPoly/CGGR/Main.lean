@@ -12,8 +12,9 @@ public import DetPoly.CGGR.Theorems
 # CGGR Theorem 1.1: proof of the audited statement
 
 This file proves `CGGR.Theorem_1_1`, stated in `DetPoly/CGGR/Statement.lean`, from
-`Matrix.cggr_theorem_1_1_of_loewy`. `lake comparator` checks `CGGR.theorem_1_1_of_loewy` against
-`Audit/CGGRChallenge.lean`; the `#guard_msgs` at the end pin the axioms of the two main theorems.
+`Matrix.cggr_theorem_1_1_of_loewy`. `lake comparator` checks `CGGR.theorem_1_1` and
+`CGGR.theorem_1_1_of_loewy` against `Audit/CGGRChallenge.lean`; the `#guard_msgs` at the end pin
+the axioms of both.
 
 * The definitions in `Statement.lean` agree with the ones the proof uses (`isIrreducible_iff`,
   `isCut_iff`, …), all by `rfl`.
@@ -127,7 +128,7 @@ end Chain
 
 universe u v
 
-/-- **CGGR Theorem 1.1**, assuming Loewy's theorem. No `sorry`. -/
+/-- **CGGR Theorem 1.1**, assuming Loewy's theorem. -/
 theorem theorem_1_1_of_loewy (hL : LoewyTheorem.{u, max u v}) : Theorem_1_1.{u, v} := by
   intro 𝔽 _ n _ _ _ A B hA hB
   refine ⟨fun h ↦ ?_, fun h ↦ principalMinorEquivalent_iff.2 h.principalMinorEquivalent⟩
@@ -135,8 +136,8 @@ theorem theorem_1_1_of_loewy (hL : LoewyTheorem.{u, max u v}) : Theorem_1_1.{u, 
     ((Matrix.cggr_theorem_1_1_of_loewy (loewyTheorem_iff.1 hL) (isIrreducible_iff.1 hA)
       (isIrreducible_iff.1 hB)).1 (principalMinorEquivalent_iff.1 h))
 
-/-- **CGGR Theorem 1.1.** Depends on `sorryAx`, through the unproved Loewy theorem
-`Matrix.loewyNoCut_holds`. -/
+/-- **CGGR Theorem 1.1**, unconditionally: Loewy's theorem is `Matrix.loewyNoCut_holds`, proved
+in `DetPoly/Loewy/`. -/
 theorem theorem_1_1 : Theorem_1_1.{u, v} :=
   theorem_1_1_of_loewy (loewyTheorem_iff.2 Matrix.loewyNoCut_holds)
 
@@ -144,7 +145,7 @@ theorem theorem_1_1 : Theorem_1_1.{u, v} :=
 #guard_msgs in
 #print axioms theorem_1_1_of_loewy
 
-/-- info: 'CGGR.theorem_1_1' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound] -/
+/-- info: 'CGGR.theorem_1_1' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms theorem_1_1
 

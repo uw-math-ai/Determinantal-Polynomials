@@ -8,6 +8,7 @@ module
 public import DetPoly.CGGR.Induction
 public import DetPoly.CGGR.GenericDiagonal
 public import DetPoly.CGGR.BaseCaseFour
+public import DetPoly.Loewy.Main
 
 /-!
 # CGGR Theorem 1.1
@@ -16,7 +17,8 @@ public import DetPoly.CGGR.BaseCaseFour
   from steps 1–4.
 * `cggr_theorem_1_1_of_loewy`: Theorem 1.1 assuming only `LoewyNoCut`. `BaseCaseFour` is proved
   (`baseCaseFour_holds`, in `CGGR.BaseCaseFour`).
-* `cggr_theorem_1_1`: the unconditional statement, from the frontier `sorry` `loewyNoCut_holds`.
+* `cggr_theorem_1_1`: the unconditional statement, from Loewy's theorem `loewyNoCut_holds`,
+  proved in `DetPoly/Loewy/`.
 
 CGGR Theorems 1.2 and 1.3 are polynomial-time claims and are not formalized; as existence
 statements for a Boolean decider they would be trivial by classical choice. Their mathematical
@@ -64,10 +66,9 @@ theorem cggr_theorem_1_1_of_loewy (hL : LoewyNoCut.{u, max u v})
     A.PrincipalMinorEquivalent B ↔ A.CutTransposeEquivalentWithin (2 * Fintype.card n) B :=
   cggr_theorem_1_1_of_hyps hL baseCaseFour_holds hA hB
 
-/-- Loewy (1986), Theorem 1. **Not formalized.** This is the frontier of CGGR Theorem 1.1
-outside the paper. -/
-theorem loewyNoCut_holds : LoewyNoCut.{u, v} := by
-  sorry
+/-- Loewy (1986), Theorem 1, proved in `DetPoly/Loewy/` (`Matrix.Loewy.loewyNoCut`). -/
+theorem loewyNoCut_holds : LoewyNoCut.{u, v} :=
+  Loewy.loewyNoCut
 
 /-- **CGGR Theorem 1.1.** For irreducible matrices, equality of all corresponding principal
 minors is exactly cut-transpose equivalence with fewer than `2 * card n` cut-transposes. -/

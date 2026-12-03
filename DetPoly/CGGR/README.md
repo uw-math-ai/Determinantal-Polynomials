@@ -21,16 +21,19 @@ equivalent to the other.
 
 ## Current state
 
-`lake build` succeeds, and `DetPoly.lean` imports `DetPoly.CGGR`. `DetPoly/CGGR/` contains 1
-`sorry`, the frontier: `loewyNoCut_holds` in `Theorems.lean`. (14 at the start of the first
+`lake build` succeeds, and `DetPoly.lean` imports `DetPoly.CGGR`. `DetPoly/CGGR/` contains no
+`sorry`: the former frontier `loewyNoCut_holds` in `Theorems.lean` is now
+`Matrix.Loewy.loewyNoCut`, proved in `DetPoly/Loewy/` (2026-12-03; see its README). (14 at the
+start of the first
 2026-11-21 session; the third session proved Lemma 2.13, Jacobi and Hartfiel–Loewy; the
 2026-11-22 session proved `cggr_core`, all of CGGR Section 3; a later 2026-11-22 session proved
 `BaseCaseFour`, CGGR Lemma 3.1.)
 
-**`Matrix.cggr_theorem_1_1_of_loewy` is proved with no `sorry`**: `#print axioms` shows only
-`propext`, `Classical.choice`, `Quot.sound`. So Theorem 1.1 is formalized, assuming only the named
-hypothesis `LoewyNoCut` (see below). `cggr_theorem_1_1_of_hyps` (both hypotheses) is kept. The
-unconditional `cggr_theorem_1_1` depends on `sorryAx` only through `loewyNoCut_holds`.
+**Theorem 1.1 is formalized unconditionally**: `#print axioms` of `Matrix.cggr_theorem_1_1` (and
+of `CGGR.theorem_1_1` in `Main.lean`) shows only `propext`, `Classical.choice`, `Quot.sound`, with
+`LoewyNoCut` supplied by `DetPoly/Loewy/`. The conditional versions are kept:
+`cggr_theorem_1_1_of_loewy` (hypothesis `LoewyNoCut`, see below) and `cggr_theorem_1_1_of_hyps`
+(both hypotheses).
 
 **Audit entry point: `Statement.lean`.** It imports only Mathlib, restates every definition from
 Mathlib primitives, and states Theorem 1.1 as published (`CGGR.Theorem_1_1`): fewer than `2n`
@@ -40,13 +43,14 @@ with steps at `∅` and `[n]` and each step up to diagonal similarity; that is n
 statement.) `Main.lean` proves it from the proof's chains (the same notion, with lists instead of
 `ℕ`-indexed sequences), proves that each restated definition equals the project's (by `rfl`), and
 pins the axioms with `#guard_msgs`. `lake comparator` (`comparator.json`, challenge
-`Audit/CGGRChallenge.lean`) checks `CGGR.theorem_1_1_of_loewy` against `Statement.lean`. Keep
+`Audit/CGGRChallenge.lean`) checks `CGGR.theorem_1_1` and `CGGR.theorem_1_1_of_loewy` against
+`Statement.lean`. Keep
 `Statement.lean` importing only Mathlib.
 
 Measure progress with:
 
 ```
-lake build DetPoly.CGGR 2>&1 | grep "declaration uses"   # 1 now; this number should only go down
+lake build DetPoly.CGGR 2>&1 | grep "declaration uses"   # 0 now; keep it there
 ```
 
 | File | Contents | Sorries |
@@ -64,16 +68,15 @@ lake build DetPoly.CGGR 2>&1 | grep "declaration uses"   # 1 now; this number sh
 | `Induction.lean` | Step 3: `cggr_core` (all of CGGR §3): Claim 3.8, Lemma 3.9 (and its gluing step `diagEquivalent_or_cutTranspose_of_diagEquivalent`), the induction; also the older `collapseCompl` gluing lemmas | 0 |
 | `BaseCaseFour.lean` | CGGR Lemma 3.1 (`baseCaseFour_holds`), from Hartfiel–Loewy only; `4 × 4` determinants, cycle sums | 0 |
 | `GenericDiagonal.lean` | Step 4: reduction to nonzero off-diagonal entries via `(diag(x) + A)^adj` over `𝔽(x)`, and descent back to `𝔽` | 0 |
-| `Theorems.lean` | `cggr_theorem_1_1_of_hyps`, `cggr_theorem_1_1_of_loewy` (proved, no `sorry`) and `cggr_theorem_1_1` | 1 (the frontier) |
+| `Theorems.lean` | `cggr_theorem_1_1_of_hyps`, `cggr_theorem_1_1_of_loewy` and `cggr_theorem_1_1`; `loewyNoCut_holds` from `DetPoly/Loewy/` | 0 |
 | `Statement.lean` | The audit file: Mathlib-only restatement of every definition, of Theorem 1.1 as published (`CGGR.Theorem_1_1`), and of `CGGR.LoewyTheorem` | 0 |
 | `Main.lean` | Proves `CGGR.Theorem_1_1` from `cggr_theorem_1_1_of_loewy`; definition bridges; `#guard_msgs` on the axioms | 0 |
 
-Already proved without `sorry` (checked with `#print axioms`: only `propext`, `Classical.choice`,
+Proved along the way (checked with `#print axioms`: only `propext`, `Classical.choice`,
 `Quot.sound`):
 - all of step 1 (`PrincipalMinors.lean`), including Lemma 2.12
   (`principalMinorEquivalent_cutTranspose`) and `principalMinorEquivalent_iff_detpoly_eq`;
-- the easy direction of Theorem 1.1, `CutTransposeEquivalentVia.principalMinorEquivalent`, now with
-  no `sorry` anywhere below it;
+- the easy direction of Theorem 1.1, `CutTransposeEquivalentVia.principalMinorEquivalent`;
 - `hasCut_iff_cross` and `OffDiagNeZero.diagSimilar_iff`;
 - the gluing lemmas `diagSimilar_of_collapseCompl` and `diagSimilar_cutTranspose_of_collapseCompl`;
 - `collapseCompl_cutTranspose_self` and `collapseCompl_cutTranspose_compl`;
@@ -96,8 +99,8 @@ Already proved without `sorry` (checked with `#print axioms`: only `propext`, `C
 - **CGGR Lemma 3.1** (later 2026-11-22 session): `baseCaseFour_holds`. See "New lemmas from the
   `BaseCaseFour` session" below.
 
-So steps 1–4 and the base case are proved, and the top-level proof `cggr_theorem_1_1_of_loewy`
-uses no `sorry` (`#print axioms Matrix.cggr_theorem_1_1_of_loewy`:
+So steps 1–4 and the base case are proved, and with Loewy's theorem from `DetPoly/Loewy/` so is
+the unconditional `cggr_theorem_1_1` (`#print axioms Matrix.cggr_theorem_1_1`:
 `[propext, Classical.choice, Quot.sound]`).
 
 New lemmas available from step 1 and 2 (all proved):
@@ -252,12 +255,12 @@ Given irreducible `A` and `B` over `𝔽` with the same principal minors:
    `A.map f` to `B.map f`.
 5. **Descend to `𝔽`.** `CutTransposeEquivalentWithin.of_map` brings the sequence down to `𝔽`.
 
-## The two named hypotheses (one is still the frontier)
+## The two named hypotheses (both proved)
 
 - `LoewyNoCut`: Loewy, *Principal minors and diagonal similarity of matrices*, Linear Algebra
   Appl. 78 (1986), 23–64, Theorem 1. For `n ≥ 4`, an irreducible matrix with no cut is
   diagonally equivalent to every matrix with the same principal minors. It is a 42-page paper.
-  **Do not try to formalize it unless the user asks.** Its `sorry` is `loewyNoCut_holds`.
+  **Proved** in `DetPoly/Loewy/` (`Matrix.Loewy.loewyNoCut`), used as `loewyNoCut_holds`.
 - `BaseCaseFour`: CGGR Lemma 3.1, the `n = 4` base case. **Proved** (`baseCaseFour_holds`, in
   `BaseCaseFour.lean`), from Hartfiel–Loewy only, without the full version's appendix. **How it
   is used**: as in the paper, only inside Lemma 3.5, on four-element principal submatrices
@@ -349,8 +352,8 @@ Step 3 (`CutCalculus.lean`, `PairCut.lean`, `Induction.lean`): **done** (2026-11
     the literal equality `principalSubmatrix_cutTranspose` and `liftCut_subtype`.
   - **Base cases.** Only "no cut" (Lemma 2.8). `n = 4` is not special in the induction.
 
-Frontier (`Theorems.lean`):
-- `loewyNoCut_holds`: Loewy (1986). **Do not try to formalize it unless the user asks.**
+Former frontier (`Theorems.lean`):
+- `loewyNoCut_holds`: Loewy (1986). **Done**, in `DetPoly/Loewy/`.
 
 Base case (`BaseCaseFour.lean`): **done**. How the old hints played out:
 - The "every common cut" clause did not need `HasCut.cutTranspose_symmDiff`: for `n = 4` both
