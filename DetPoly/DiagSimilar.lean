@@ -44,6 +44,15 @@ theorem DiagSimilar.transpose {M N : Matrix n n R} (h : DiagSimilar M N) :
   refine ⟨d⁻¹, ?_⟩
   simp [transpose_mul, Matrix.mul_assoc]
 
+/-- Diagonal similarity entrywise: `Mᵢⱼ = dᵢ Nᵢⱼ dⱼ⁻¹`. -/
+theorem diagSimilar_iff_forall_apply {M N : Matrix n n R} :
+    DiagSimilar M N ↔ ∃ d : n → Rˣ, ∀ i j, M i j = d i * N i j * ↑(d j)⁻¹ := by
+  refine exists_congr fun d ↦ ⟨?_, fun h ↦ ?_⟩
+  · rintro rfl i j
+    simp [diagonal_mul, mul_diagonal]
+  · ext i j
+    simp [diagonal_mul, mul_diagonal, h i j]
+
 /-- Diagonal similarity, allowing a transpose, as in the principal minor paper. -/
 def DiagEquivalent (M N : Matrix n n R) : Prop :=
   DiagSimilar M N ∨ DiagSimilar M Nᵀ

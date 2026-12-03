@@ -1,7 +1,10 @@
 import DetPoly.Basic
+import DetPoly.CGGR
 import DetPoly.Cut
+import DetPoly.CutTranspose
 import DetPoly.DesnanotJacobi
 import DetPoly.DiagSimilar
+import DetPoly.Gluing
 import DetPoly.IrreducibleMatrix
 import DetPoly.Theorem2_3
 import DetPoly.«Lemma-4-3»

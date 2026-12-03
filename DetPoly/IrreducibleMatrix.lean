@@ -94,6 +94,15 @@ theorem isReducible_iff_exists_finset [Fintype n] {A : Matrix n n R} : A.IsReduc
     refine ⟨S, hS, ?_, h⟩
     simpa [Finset.eq_univ_iff_forall, Set.nonempty_compl, Set.eq_univ_iff_forall] using hSc
 
+/-- An irreducible matrix has a nonzero entry from `X` to `Xᶜ`, for any nonempty proper `X`. -/
+theorem IsIrred.exists_ne_zero [Fintype n] [DecidableEq n] {A : Matrix n n R} (hA : A.IsIrred)
+    {X : Finset n} (hX : X.Nonempty) (hXc : Xᶜ.Nonempty) : ∃ i ∈ X, ∃ j ∉ X, A i j ≠ 0 := by
+  by_contra! h
+  refine isReducible_iff_exists_finset.2 ⟨Xᶜ, hXc, ?_, fun i hi j hj ↦ ?_⟩ hA
+  · obtain ⟨x, hx⟩ := hX
+    exact fun hc ↦ Finset.mem_compl.1 (hc ▸ Finset.mem_univ x) hx
+  · exact h i (by simpa using hi) j (Finset.mem_compl.1 hj)
+
 /-- `A` is reducible iff it is block triangular (`Matrix.BlockTriangular`) with respect to a
 labelling `b : n → Bool` that takes both values. The first block is `b ⁻¹' {false}`. -/
 theorem isReducible_iff_blockTriangular {A : Matrix n n R} : A.IsReducible ↔
