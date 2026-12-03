@@ -29,8 +29,10 @@ A formalization of Theorem 1.1 of Chatterjee–Ghosh–Gurjar–Raj, *Characteri
 principal minor equivalence of matrices* (STOC 2025).
 
 **To audit the statement, read `CGGR.Statement`.** It imports only Mathlib, defines every notion
-in the theorem, and states it in the paper's form as `CGGR.Theorem_1_1`. `CGGR.Main` proves it
-(`CGGR.theorem_1_1_of_loewy`, `CGGR.theorem_1_1`) and pins the axioms with `#guard_msgs`.
+in the theorem, and states it as published as `CGGR.Theorem_1_1`. `CGGR.Main` proves it
+(`CGGR.theorem_1_1_of_loewy`, and the `sorry`-dependent `CGGR.theorem_1_1`) and pins the axioms
+with `#guard_msgs`. `lake comparator` checks `CGGR.theorem_1_1_of_loewy` against
+`Audit/CGGRChallenge.lean`.
 
 The top-level proof
 `Matrix.cggr_theorem_1_1_of_hyps` is assembled from the lemmas below and uses no `sorry`; it

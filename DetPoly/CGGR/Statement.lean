@@ -13,53 +13,50 @@ public import Mathlib
 Chatterjee–Ghosh–Gurjar–Raj (CGGR), *Characterizing and testing principal minor equivalence of
 matrices*, STOC 2025, Theorem 1.1:
 
-> Let `A` and `B` be two `n × n` irreducible matrices over a field `𝔽`. Then, the corresponding
-> principal minors of `A` and `B` are equal if and only if there exists a sequence of less than
-> `2n` subsets `(X₁, X₂, …, X_k)` of `[n]` with the following property: there exists a sequence of
-> `n × n` matrices `(A = A₀, A₁, …, A_k)` such that for all `i ∈ [k]`, `A_i ~DS ct(A_{i-1}, X_i)`,
-> where `X_i` is `∅`, `[n]`, or a cut of `A_{i-1}`.
+> Let `A` and `B` be two `n × n` irreducible matrices over any field. Then, `A` and `B` are
+> principal minor equivalent if and only if there exists a sequence of `n × n` matrices
+> `(A = A₀, A₁, …, A_k)` with `k < 2n` such that
+>
+> for `0 ≤ i ≤ k - 1`, `A_{i+1} = ct(A_i, X_i)` for some cut `X_i` of `A_i`
+>
+> and `A_k` is diagonally equivalent to `B`.
 
-This file contains everything needed to check that the formal statement says this. It imports
-only Mathlib and uses nothing from the rest of the project. The definitions are written from
-Mathlib primitives (`Matrix.det`, `Matrix.rank`, `Matrix.submatrix`, `Matrix.diagonal`,
+This is `Theorem_1_1` below. This file contains everything needed to check that it says this. It
+imports only Mathlib and uses nothing from the rest of the project. The definitions are written
+from Mathlib primitives (`Matrix.det`, `Matrix.rank`, `Matrix.submatrix`, `Matrix.diagonal`,
 `Matrix.fromBlocks`, `Matrix.reindex`, `Finset`) and each cites the paper.
 
-The proofs are in `DetPoly/CGGR/Main.lean`. To audit, read this file, then check there that
+## How the proof is checked
 
-* `CGGR.theorem_1_1_of_loewy : LoewyTheorem.{u, max u v} → Theorem_1_1.{u, v}` depends only on the
-  axioms `propext`, `Classical.choice` and `Quot.sound`, and
-* `CGGR.theorem_1_1 : Theorem_1_1.{u, v}` depends in addition on `sorryAx`, through the unproved
-  `Matrix.loewyNoCut_holds`.
-
-Both facts are pinned by `#guard_msgs`, so the build fails if they change. `Main.lean` also proves
-that each definition here agrees with the one the proof uses. Those proofs are kernel-checked
-(most are `Iff.rfl`), so they do not need to be read.
+The proof is in `DetPoly/CGGR/Main.lean`. `lake comparator` (configured by `comparator.json`,
+with the challenge `Audit/CGGRChallenge.lean`) checks that
+`CGGR.theorem_1_1_of_loewy : LoewyTheorem.{u, max u v} → Theorem_1_1.{u, v}` proves exactly this
+statement, uses only the axioms `propext`, `Classical.choice` and `Quot.sound`, and is accepted by
+Lean's kernel. Nothing in `Main.lean` needs to be read: what remains to audit is this file. The
+unconditional `CGGR.theorem_1_1` depends in addition on `sorryAx`, through the unproved
+`Matrix.loewyNoCut_holds`. `Main.lean` also pins the axioms of both with `#guard_msgs`.
 
 ## Differences from the paper's statement
 
 1. **`n ≥ 1`** (`[Nonempty n]`). For `n = 0` the bound `k < 2n` cannot be met, while any two
    `0 × 0` matrices are irreducible and have the same principal minors.
-2. **The chain ends at `B`.** The displayed statement never relates `A_k` to `B`. We take
-   `A_k = B`, the reading under which the sequence turns `A` into `B`. The theorem under the
-   weaker reading "`A_k` is diagonally equivalent to `B`" follows from this one: `A_k = B` is a
-   special case, and conversely diagonal equivalence preserves principal minors.
-3. **Any factorization.** The paper fixes the rank-one factorizations of the cross blocks (`q` is
-   the first nonzero row of `A[X, X̄]`, `u` the first nonzero column of `A[X̄, X]`). Here a step may
-   use any factorization. Since each step is only up to diagonal similarity, this changes nothing:
-   for irreducible `A`, all factorizations give diagonally similar results (CGGR Remark 2.11,
-   proved as `Matrix.cutTranspose_diagSimilar_cutTranspose`), and every matrix along a chain is
-   irreducible.
-4. **`ct(A, ∅)` and `ct(A, [n])`.** The paper defines `ct(A, X)` for cuts `X` of irreducible `A`
-   only, but allows `X_i ∈ {∅, [n]}` in the theorem. `cutTranspose` below is the paper's block
-   formula, defined for every `X`. At `∅` and `[n]` the factorization conditions are vacuous and
-   the formula gives `Aᵀ` and `A`.
-5. **Vectors on all of `[n]`.** The factors `p, v ∈ 𝔽^X` and `q, u ∈ 𝔽^X̄` are functions on all of
+2. **Any factorization.** The paper fixes the rank-one factorizations of the cross blocks (`q` is
+   the first nonzero row of `A[X, X̄]`, `u` the first nonzero column of `A[X̄, X]`), which needs an
+   order on the indices. Here a cut-transpose may use any factorization. Since the chain ends with
+   a diagonal equivalence, this changes nothing. Every matrix along a chain is irreducible, and for
+   irreducible matrices, cut-transposes of diagonally similar matrices at the same cut, with any
+   factorizations, are diagonally similar (`Matrix.DiagSimilar.cutTranspose`; the case of a single
+   matrix is CGGR Remark 2.11). So the chain from `A` at the same sets with the paper's
+   factorizations stays diagonally similar to the given one, step by step, and also ends
+   diagonally equivalent to `B`.
+3. **`ct(A, X)` for every `X`.** The paper defines `ct(A, X)` only for cuts `X` of irreducible `A`.
+   `cutTranspose` below is the paper's block formula, defined for every `X`. `Theorem_1_1` applies
+   it only at cuts.
+4. **Vectors on all of `[n]`.** The factors `p, v ∈ 𝔽^X` and `q, u ∈ 𝔽^X̄` are functions on all of
    `n`, of which only the relevant entries are used.
-6. **Indexing.** Sets and steps are indexed from `0`: step `i < k` uses `X i` and goes from
-   `M i` to `M (i + 1)`.
 
-Not formalized: the "Furthermore" (polynomial-time algorithm) part of Theorem 1.1, and Loewy's
-theorem (see `LoewyTheorem`). The theorem holds over every field, with no bound on its size.
+Not formalized: the polynomial-time algorithm (CGGR Theorem 1.2), and Loewy's theorem (see
+`LoewyTheorem`). The theorem holds over every field, with no bound on its size.
 -/
 
 @[expose] public section
@@ -102,41 +99,43 @@ def cutTranspose (A : Matrix n n 𝔽) (X : Finset n) (p q u v : n → 𝔽) : M
   fun i j ↦ if i ∈ X then (if j ∈ X then A i j else p i * u j)
     else (if j ∈ X then q i * v j else A j i)
 
-/-- Diagonal similarity (CGGR §2.3, `A ~DS B`): `A = D B D⁻¹` for an invertible diagonal matrix
+/-- Diagonal similarity (CGGR §2.4, `A ~DS B`): `A = D B D⁻¹` for an invertible diagonal matrix
 `D = diag(d)`. The paper writes `B = D A D⁻¹`; the relation is symmetric. -/
 def DiagSimilar (A B : Matrix n n 𝔽) : Prop :=
   ∃ d : n → 𝔽ˣ,
     A = Matrix.diagonal (fun i ↦ (d i).val) * B * Matrix.diagonal (fun i ↦ (d i)⁻¹.val)
 
-/-- Diagonal equivalence (CGGR §2.3): `A ~DS B` or `A ~DS Bᵀ`. -/
+/-- Diagonal equivalence (CGGR §2.4): `A ~DS B` or `A ~DS Bᵀ`. -/
 def DiagEquivalent (A B : Matrix n n 𝔽) : Prop :=
   DiagSimilar A B ∨ DiagSimilar A Bᵀ
 
-/-- One step of the chain in Theorem 1.1: `X` is `∅`, `[n]` or a cut of `A`, and
-`A' ~DS ct(A, X)` for some rank-one factorizations of the cross blocks of `X`. -/
-def IsCutTransposeStep (A : Matrix n n 𝔽) (X : Finset n) (A' : Matrix n n 𝔽) : Prop :=
-  (X = ∅ ∨ X = Finset.univ ∨ IsCut A X) ∧
-    ∃ p q u v : n → 𝔽, IsCutFactorization A X p q u v ∧ DiagSimilar A' (cutTranspose A X p q u v)
+/-- One cut-transpose (CGGR Definition 2.10): `X` is a cut of `A`, and `A' = ct(A, X)` for some
+rank-one factorizations of the cross blocks of `X`. -/
+def IsCutTranspose (A : Matrix n n 𝔽) (X : Finset n) (A' : Matrix n n 𝔽) : Prop :=
+  IsCut A X ∧ ∃ p q u v : n → 𝔽, IsCutFactorization A X p q u v ∧ A' = cutTranspose A X p q u v
 
-/-- The right-hand side of Theorem 1.1, with `N = 2n`: there are `k < N`, sets `X 0, …, X (k-1)`
-and matrices `A = M 0, M 1, …, M k = B` such that each `M (i + 1)` is obtained from `M i` by a
-step at `X i`. -/
-def CutTransposeChain (N : ℕ) (A B : Matrix n n 𝔽) : Prop :=
-  ∃ (k : ℕ) (X : ℕ → Finset n) (M : ℕ → Matrix n n 𝔽), k < N ∧ M 0 = A ∧ M k = B ∧
-    ∀ i < k, IsCutTransposeStep (M i) (X i) (M (i + 1))
+/-- The right-hand side of Theorem 1.1, with `N = 2n` (cut-transpose equivalence, CGGR
+Definition 2.14, with fewer than `N` cut-transposes): there are `k < N`, sets `X 0, …, X (k-1)` and
+matrices `A = M 0, M 1, …, M k` such that `M (i + 1) = ct(M i, X i)` for a cut `X i` of `M i`, and
+`M k` is diagonally equivalent to `B`. -/
+def CutTransposeEquivalent (N : ℕ) (A B : Matrix n n 𝔽) : Prop :=
+  ∃ (k : ℕ) (X : ℕ → Finset n) (M : ℕ → Matrix n n 𝔽), k < N ∧ M 0 = A ∧
+    (∀ i < k, IsCutTranspose (M i) (X i) (M (i + 1))) ∧ DiagEquivalent (M k) B
 
 /-- **CGGR Theorem 1.1.** For irreducible `n × n` matrices `A` and `B` over a field, with `n ≥ 1`,
-the corresponding principal minors are equal iff fewer than `2n` cut-transpose steps lead from `A`
-to `B`.
+the corresponding principal minors are equal iff fewer than `2n` cut-transposes, each at a cut,
+lead from `A` to a matrix diagonally equivalent to `B`.
 
 It quantifies over all fields in universe `v` and all index types in universe `u`. -/
 def Theorem_1_1.{u, v} : Prop :=
   ∀ (𝔽 : Type v) [Field 𝔽] (n : Type u) [Fintype n] [DecidableEq n] [Nonempty n]
     (A B : Matrix n n 𝔽), IsIrreducible A → IsIrreducible B →
-      (PrincipalMinorEquivalent A B ↔ CutTransposeChain (2 * Fintype.card n) A B)
+      (PrincipalMinorEquivalent A B ↔ CutTransposeEquivalent (2 * Fintype.card n) A B)
 
 /-- **Loewy (1986), Theorem 1** (CGGR Lemma 2.8(2)): an irreducible matrix of size at least `4`
-with no cut is diagonally equivalent to every matrix with the same principal minors. CGGR cite it
+with no cut is diagonally equivalent to every matrix with the same principal minors. Loewy states
+it over an arbitrary field. His hypothesis, that for every partition of `[n]` into `α` and `β` with
+`|α|, |β| ≥ 2`, `rank A[α, β] ≥ 2` or `rank A[β, α] ≥ 2`, says that `A` has no cut. CGGR cite it
 without proof. It is not formalized; `CGGR.theorem_1_1_of_loewy` takes it as a hypothesis.
 
 The proof applies it over the field of rational functions `𝔽(x_i : i ∈ n)`, which lives in

@@ -33,13 +33,15 @@ hypothesis `LoewyNoCut` (see below). `cggr_theorem_1_1_of_hyps` (both hypotheses
 unconditional `cggr_theorem_1_1` depends on `sorryAx` only through `loewyNoCut_holds`.
 
 **Audit entry point: `Statement.lean`.** It imports only Mathlib, restates every definition from
-Mathlib primitives, and states Theorem 1.1 in the paper's form (`CGGR.Theorem_1_1`): steps
-`A_i ~DS ct(A_{i-1}, X_i)` with `X_i` equal to `∅`, `[n]` or a cut, and the chain ending at `B`. Its
-docstring lists the differences from the paper's statement. `Main.lean` proves that each
-restated definition equals the project's (by `rfl`), converts the proof's chains (cuts only, exact
-cut-transposes, diagonal equivalence at the end) into the paper's form, and pins the axioms of
-`CGGR.theorem_1_1_of_loewy` and `CGGR.theorem_1_1` with `#guard_msgs`. Keep `Statement.lean`
-importing only Mathlib.
+Mathlib primitives, and states Theorem 1.1 as published (`CGGR.Theorem_1_1`): fewer than `2n`
+cut-transposes at cuts, then a diagonal equivalence with `B`. Its docstring lists the differences
+from the paper's statement. (The LaTeX source also contains a commented-out draft of the theorem,
+with steps at `∅` and `[n]` and each step up to diagonal similarity; that is not the published
+statement.) `Main.lean` proves it from the proof's chains (the same notion, with lists instead of
+`ℕ`-indexed sequences), proves that each restated definition equals the project's (by `rfl`), and
+pins the axioms with `#guard_msgs`. `lake comparator` (`comparator.json`, challenge
+`Audit/CGGRChallenge.lean`) checks `CGGR.theorem_1_1_of_loewy` against `Statement.lean`. Keep
+`Statement.lean` importing only Mathlib.
 
 Measure progress with:
 
@@ -63,7 +65,7 @@ lake build DetPoly.CGGR 2>&1 | grep "declaration uses"   # 1 now; this number sh
 | `BaseCaseFour.lean` | CGGR Lemma 3.1 (`baseCaseFour_holds`), from Hartfiel–Loewy only; `4 × 4` determinants, cycle sums | 0 |
 | `GenericDiagonal.lean` | Step 4: reduction to nonzero off-diagonal entries via `(diag(x) + A)^adj` over `𝔽(x)`, and descent back to `𝔽` | 0 |
 | `Theorems.lean` | `cggr_theorem_1_1_of_hyps`, `cggr_theorem_1_1_of_loewy` (proved, no `sorry`) and `cggr_theorem_1_1` | 1 (the frontier) |
-| `Statement.lean` | The audit file: Mathlib-only restatement of every definition and of Theorem 1.1 in the paper's form (`CGGR.Theorem_1_1`, `CGGR.LoewyTheorem`) | 0 |
+| `Statement.lean` | The audit file: Mathlib-only restatement of every definition, of Theorem 1.1 as published (`CGGR.Theorem_1_1`), and of `CGGR.LoewyTheorem` | 0 |
 | `Main.lean` | Proves `CGGR.Theorem_1_1` from `cggr_theorem_1_1_of_loewy`; definition bridges; `#guard_msgs` on the axioms | 0 |
 
 Already proved without `sorry` (checked with `#print axioms`: only `propext`, `Classical.choice`,
