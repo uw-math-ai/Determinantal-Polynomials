@@ -19,12 +19,20 @@ public import DetPoly.CGGR.Induction
 public import DetPoly.CGGR.BaseCaseFour
 public import DetPoly.CGGR.GenericDiagonal
 public import DetPoly.CGGR.Theorems
+public import DetPoly.CGGR.Statement
+public import DetPoly.CGGR.Main
 
 /-!
 # CGGR Theorem 1.1
 
 A formalization of Theorem 1.1 of Chatterjee–Ghosh–Gurjar–Raj, *Characterizing and testing
-principal minor equivalence of matrices* (STOC 2025). The top-level proof
+principal minor equivalence of matrices* (STOC 2025).
+
+**To audit the statement, read `CGGR.Statement`.** It imports only Mathlib, defines every notion
+in the theorem, and states it in the paper's form as `CGGR.Theorem_1_1`. `CGGR.Main` proves it
+(`CGGR.theorem_1_1_of_loewy`, `CGGR.theorem_1_1`) and pins the axioms with `#guard_msgs`.
+
+The top-level proof
 `Matrix.cggr_theorem_1_1_of_hyps` is assembled from the lemmas below and uses no `sorry`; it
 takes Loewy's theorem and CGGR Lemma 3.1 as hypotheses. By step:
 
