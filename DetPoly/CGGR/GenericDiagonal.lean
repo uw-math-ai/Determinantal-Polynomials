@@ -257,7 +257,7 @@ theorem rank_eq_zero_iff {m p : Type*} [Fintype p] (M : Matrix m p 𝕂) : M.ran
 
 omit [Fintype n] in
 /-- Irreducibility ignores the diagonal. -/
-theorem isIrred_add_diagonal_iff {A : Matrix n n 𝕂} (d : n → 𝕂) :
+theorem isIrred_add_diagonal_iff [Finite n] {A : Matrix n n 𝕂} (d : n → 𝕂) :
     (A + diagonal d).IsIrred ↔ A.IsIrred := by
   have h₁ := isReducible_iff_exists_set (A := A + diagonal d)
   have h₂ := isReducible_iff_exists_set (A := A)
@@ -424,7 +424,8 @@ section Descent
 
 omit [Fintype n] [DecidableEq n] in
 /-- Irreducibility does not depend on the field. -/
-theorem isIrred_map_iff (f : 𝔽 →+* 𝕂) {A : Matrix n n 𝔽} : (A.map f).IsIrred ↔ A.IsIrred := by
+theorem isIrred_map_iff [Finite n] (f : 𝔽 →+* 𝕂) {A : Matrix n n 𝔽} :
+    (A.map f).IsIrred ↔ A.IsIrred := by
   have h₁ := isReducible_iff_exists_set (A := A.map f)
   have h₂ := isReducible_iff_exists_set (A := A)
   simp only [map_apply, map_eq_zero_iff f f.injective] at h₁

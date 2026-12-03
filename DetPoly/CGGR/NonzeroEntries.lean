@@ -43,13 +43,11 @@ variable {R 𝕂 n : Type*} [Fintype n] [DecidableEq n]
 
 omit [Fintype n] [DecidableEq n] in
 /-- A matrix with nonzero off-diagonal entries is irreducible. -/
-theorem OffDiagNeZero.isIrred [Zero R] {A : Matrix n n R} (h : A.OffDiagNeZero) : A.IsIrred := by
-  let := A.toQuiver'
-  intro i j
-  by_cases hij : i = j
-  · subst hij
-    exact ⟨.nil⟩
-  · exact ⟨Quiver.Hom.toPath (⟨h i j hij⟩ : PLift (A i j ≠ 0))⟩
+theorem OffDiagNeZero.isIrred [Finite n] [Zero R] {A : Matrix n n R} (h : A.OffDiagNeZero) :
+    A.IsIrred := by
+  by_contra hred
+  obtain ⟨S, ⟨j, hj⟩, ⟨i, hi⟩, hS⟩ := isReducible_iff_exists_set.1 hred
+  exact h i j (fun hij ↦ hi (hij ▸ hj)) (hS i hi j hj)
 
 variable [Field 𝕂] {A B : Matrix n n 𝕂}
 

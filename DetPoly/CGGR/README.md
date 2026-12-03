@@ -155,7 +155,7 @@ Also from the third session:
     superdiagonal, then `adj(B)₀ₘ = (−1)^m ∏ B s (s+1)`. Proof: Laplace along the last row
     (`det_succ_row`), then `det_of_isLowerTriangular`.
   - `IsIrred.exists_shortest_path`: `f : ℕ → n` with `f 0 = i`, `f m = j`, edges along the path,
-    no forward shortcuts, injective on `[0, m]`. Works over any `[Zero R]`.
+    no forward shortcuts, injective on `[0, m]`. Works over any `[Zero R]`, for `[Finite n]`.
   - `IsIrred.exists_adjugate_principalSubmatrix_ne_zero`: over a domain, `adj(A[V])ᵢⱼ ≠ 0` for
     `V` the vertex set of a shortest path. This gives every entry, diagonal ones included.
 
@@ -408,9 +408,11 @@ uses diagonal similarity of principal submatrices only through `DiagSimilar.cycl
 - **`principalSubmatrix` is an `abbrev`.** A lemma stated with `principalSubmatrix X` does not
   `rw` a term displayed as `finsetSubmatrix X X`; state block helpers with `finsetSubmatrix`.
   `simp` on a goal `(…).finsetSubmatrix S T i j = …` can loop; `change` to the entry form first.
-- **`intro` on an `IsIrred` goal** unfolds it to strong connectivity and introduces a vertex. For
-  irreducibility proofs use `by_contra hred` and `isReducible_iff_exists_set` (or the `finset`
-  version).
+- **`IsIrred` is an `abbrev` for Mathlib's `Matrix.IsIndecomposable`**, so `intro` on an
+  `IsIrred` goal unfolds the block-triangular definition. For irreducibility proofs use
+  `by_contra hred` and `isReducible_iff_exists_set` (or the `finset` version). These need
+  `[Finite n]`: `IsIndecomposable` is vacuously true for infinite `n`. A lemma that used to
+  `omit [Fintype n]` takes `[Finite n]` instead, which the `unusedFintypeInType` linter prefers.
 - **Small index types.** `rcases hx i with rfl | rfl | rfl` for three indices `i j k`, then
   `first | contradiction | linear_combination h₁ | linear_combination h₂`, handles all 27 cases
   quickly (`cycle_three_of_cycles`). Explicit `2 × 2` and `3 × 3` determinants on arbitrary index
@@ -447,11 +449,13 @@ uses diagonal similarity of principal submatrices only through `DiagSimilar.cycl
   definitionally equal"). Convert the block with `Basic.lean`'s `det_principalSubmatrix` first,
   then compute. The `· ∉ S` block is indexed by `{a // ¬a ∈ S}`, not `↥Sᶜ`: reindex with
   `Equiv.subtypeEquivRight fun _ ↦ Finset.mem_compl` and `det_submatrix_equiv_self`.
-- **Shortest paths without splicing.** Define the distance `d k := Nat.find` (a path of length `ℓ`
-  from `i` to `k` exists). `Quiver.Path.cons` adds the *last* edge, so `cases p` on a shortest path
-  to `l` gives a predecessor at distance `d l - 1`. Walking back from `j` gives a path with
-  `d (f s) = s`, which yields both injectivity and the absence of shortcuts. Use `f : ℕ → n`
-  rather than `Fin (m+1) → n` while building it.
+- **Shortest paths without splicing.** Walks are functions `f : ℕ → n` with `f 0 = i`, `f ℓ = k`
+  and nonzero entries along the way; no `Quiver` is involved. Reachability of every vertex comes
+  from `isReducible_iff_exists_set` applied to the set of unreachable vertices. Define the
+  distance `d k := Nat.find` (a walk of length `ℓ` from `i` to `k` exists). Truncating a shortest
+  walk to `l` at step `d l - 1` gives a predecessor at distance `d l - 1`. Walking back from `j`
+  gives a path with `d (f s) = s`, which yields both injectivity and the absence of shortcuts. Use
+  `f : ℕ → n` rather than `Fin (m+1) → n` while building it.
 - **`Equiv.ofBijective` through a subtype coercion.** `simp [Equiv.ofBijective_apply]` does not
   unfold `↑(e t)`. State `have he (t) : (e t : n) = f t := rfl` and `rw [he]`. Entries of
   `A.principalSubmatrix S x y` need `change A x y` before rewriting under the coercion.
@@ -490,8 +494,8 @@ uses diagonal similarity of principal submatrices only through `DiagSimilar.cycl
   "harmlessness" criteria `IsIrred.diagEquivalent_cutTranspose_iff`.
 - `DetPoly/Gluing.lean`: `diagSimilar_transpose_iff_collapseCompl` and relatives.
 - `DetPoly/DiagSimilar.lean`: `DiagSimilar`, `DiagEquivalent`, `diagSimilar_iff_forall_apply`.
-- `DetPoly/IrreducibleMatrix.lean`: `IsIrred`, `isReducible_iff_exists_set`,
-  `IsIrred.exists_ne_zero`.
+- `DetPoly/IrreducibleMatrix.lean`: `IsIrred` (an `abbrev` for `Matrix.IsIndecomposable`),
+  `isReducible_iff_exists_set`, `IsIrred.exists_ne_zero`.
 - `DetPoly/DesnanotJacobi.lean`: Desnanot–Jacobi, and the generic-matrix technique.
 
 No file outside `DetPoly/CGGR/` was edited in the 2026-11-21 and 2026-11-22 sessions, except the
@@ -500,6 +504,10 @@ root import list `DetPoly/CGGR.lean` (now also imports `DetPoly.CGGR.Invariance`
 `DetPoly.CGGR.CutCalculus`, `DetPoly.CGGR.PairCut` and `DetPoly.CGGR.BaseCaseFour`, and its
 docstring was updated). The Jacobi port did not touch `DetPoly/DesnanotJacobi.lean` or merge
 `anders-jacobi`.
+
+On 2026-12-02, `DetPoly/IrreducibleMatrix.lean` was switched from strong connectivity of a
+nonzero-entry quiver (`toQuiver'`, now deleted) to Mathlib's `Matrix.IsIndecomposable`, keeping
+the names `IsIrred` and `IsReducible`. The project no longer uses `Quiver`.
 
 The user wrote these files. Prefer putting new material in `DetPoly/CGGR/`. If you must edit one
 of them, say so in your report.

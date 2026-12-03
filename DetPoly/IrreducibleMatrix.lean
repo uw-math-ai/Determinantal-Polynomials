@@ -10,76 +10,88 @@ public import Mathlib
 /-!
 # Reducible and irreducible matrices
 
-A square matrix `A` is *irreducible* if the digraph with an edge `i ⟶ j` whenever
-`A i j ≠ 0` is strongly connected; equivalently, no simultaneous permutation of rows and
-columns makes `A` block upper triangular with at least two diagonal blocks.
+A square matrix `A` is *irreducible* if no simultaneous permutation of rows and columns makes
+`A` block upper triangular with at least two diagonal blocks; equivalently, the digraph with an
+edge `i ⟶ j` whenever `A i j ≠ 0` is strongly connected.
 
-Mathlib's `Matrix.IsIrreducible` is the Perron–Frobenius notion for nonnegative matrices
-(edges are *positive* entries), so it does not apply over a general field. We copy its design
-with `0 < A i j` replaced by `A i j ≠ 0`.
+Mathlib calls this `Matrix.IsIndecomposable`. `Matrix.IsIrred` is an abbreviation for it under
+the paper's name. Mathlib's `Matrix.IsIrreducible` is a different notion: the Perron–Frobenius
+one for nonnegative matrices (edges are *positive* entries), so it does not apply over a general
+field.
 
 ## Main results
 
+* `Matrix.isReducible_iff_blockTriangular`: `A` is `Matrix.BlockTriangular` for a surjective
+  labelling `n → Bool`. This is the form to use with `Matrix.BlockTriangular.det`.
 * `Matrix.isReducible_iff_exists_set`: `A` is reducible iff `A i j = 0` for all `i ∉ S`,
   `j ∈ S`, for some nonempty proper `S`.
 * `Matrix.isReducible_iff_exists_finset`: the same, with a `Finset`.
-* `Matrix.isReducible_iff_blockTriangular`: `A` is `Matrix.BlockTriangular` for a surjective
-  labelling `n → Bool`. This is the form to use with `Matrix.BlockTriangular.det`.
 
 ## Implementation notes
 
-We use `Quiver.IsStronglyConnected`, not `Quiver.IsSStronglyConnected` (positive-length paths)
-as Mathlib's `Matrix.IsIrreducible` does. They differ only for `1 × 1` matrices: `!![0]` is
-irreducible in the paper's sense, consistent with Lemma 5.1 (`x + a` is irreducible).
+The characterizations assume `[Finite n]`. `IsIndecomposable` quantifies over equivalences
+`Fin i ⊕ Fin j ≃ n`, so it holds vacuously for infinite `n`.
+
+Mathlib's `Matrix.IsIrreducible` asks for paths of positive length, so it makes `!![0]`
+reducible. `IsIndecomposable` makes `!![0]` irreducible, consistent with Lemma 5.1 (`x + a` is
+irreducible).
 
 The `0 × 0` matrix is irreducible, but `f_A = 1` is not an irreducible polynomial.
+
+To prove `A.IsIrred`, use `by_contra hred` and `isReducible_iff_exists_set` (or the `Finset`
+version). `intro` on an `IsIrred` goal unfolds `IsIndecomposable`.
 -/
 
 @[expose] public section
 
 namespace Matrix
 
-open Quiver
-
 variable {R n : Type*} [Zero R]
 
-/-- The directed graph (quiver) associated with a matrix `A`, with an edge `i ⟶ j` iff
-`A i j ≠ 0`. This is `Matrix.toQuiver` with "positive" replaced by "nonzero". -/
-@[instance_reducible]
-def toQuiver' (A : Matrix n n R) : Quiver n :=
-  ⟨fun i j => PLift (A i j ≠ 0)⟩
-
-/-- `A` is irreducible, in the paper's sense: the digraph `A.toQuiver'` of nonzero entries is
-strongly connected. Compare `Matrix.IsIrreducible`, the nonnegative version. -/
-def IsIrred (A : Matrix n n R) : Prop :=
-  @IsStronglyConnected n A.toQuiver'
+/-- `A` is irreducible, in the paper's sense: no simultaneous permutation of rows and columns
+makes `A` block upper triangular with at least two diagonal blocks. This is Mathlib's
+`Matrix.IsIndecomposable`; see `isReducible_iff_exists_set` for the working form. Compare
+`Matrix.IsIrreducible`, the nonnegative version. -/
+abbrev IsIrred (A : Matrix n n R) : Prop := A.IsIndecomposable
 
 /-- `A` is reducible: after a simultaneous permutation of rows and columns, `A` is block upper
 triangular with at least two diagonal blocks. See `isReducible_iff_exists_set`. -/
 def IsReducible (A : Matrix n n R) : Prop := ¬ A.IsIrred
 
+/-- `A` is reducible iff it is block triangular (`Matrix.BlockTriangular`) with respect to a
+labelling `b : n → Bool` that takes both values. The first block is `b ⁻¹' {false}`. -/
+theorem isReducible_iff_blockTriangular [Finite n] {A : Matrix n n R} : A.IsReducible ↔
+    ∃ b : n → Bool, Function.Surjective b ∧ A.BlockTriangular b := by
+  rw [IsReducible, IsIrred, isIndecomposable_iff_blockTriangular_const (α := Bool)]
+  push Not
+  constructor
+  · rintro ⟨b, hA, hb⟩
+    refine ⟨b, fun c ↦ ?_, hA⟩
+    by_contra! hc
+    exact hb (!c) (funext fun i ↦ by simpa [Bool.eq_not_iff] using hc i)
+  · rintro ⟨b, hb, hA⟩
+    refine ⟨b, hA, fun a h ↦ ?_⟩
+    obtain ⟨i, hi⟩ := hb (!a)
+    simp [h] at hi
+
 /-- `A` is reducible iff, after putting `S` first, `A = [[A_SS, *], [0, A_S'S']]` for some
 nonempty proper `S`. -/
-theorem isReducible_iff_exists_set {A : Matrix n n R} : A.IsReducible ↔
+theorem isReducible_iff_exists_set [Finite n] {A : Matrix n n R} : A.IsReducible ↔
     ∃ S : Set n, S.Nonempty ∧ Sᶜ.Nonempty ∧ ∀ i ∉ S, ∀ j ∈ S, A i j = 0 := by
-  let := A.toQuiver'
+  rw [isReducible_iff_blockTriangular]
   constructor
-  · intro h
-    simp only [IsReducible, IsIrred, isStronglyConnected_iff, not_forall] at h
-    obtain ⟨i, j, hij⟩ := h
-    -- `S` is the set of vertices that can reach `j`.
-    refine ⟨{k | Nonempty (Path k j)}, ⟨j, ⟨Path.nil⟩⟩, ⟨i, hij⟩, fun k hk l ⟨p⟩ => ?_⟩
-    by_contra hkl
-    exact hk ⟨(Hom.toPath (⟨hkl⟩ : k ⟶ l)).comp p⟩
-  · rintro ⟨S, ⟨j, hj⟩, ⟨i, hi⟩, hS⟩ hirr
-    obtain ⟨p⟩ := hirr i j
-    -- Every vertex that can reach a vertex of `S` lies in `S`.
-    have key : ∀ {k} (q : Path i k), k ∈ S → i ∈ S := by
-      intro k q
-      induction q with
-      | nil => exact id
-      | @cons k l _ e ih => exact fun hl => ih (not_not.mp fun hk => e.down (hS k hk l hl))
-    exact hi (key p hj)
+  · rintro ⟨b, hb, hA⟩
+    obtain ⟨j, hj⟩ := hb false
+    obtain ⟨i, hi⟩ := hb true
+    refine ⟨{k | b k = false}, ⟨j, hj⟩, ⟨i, by simp [hi]⟩, fun k hk l hl ↦ hA ?_⟩
+    simp_all
+  · rintro ⟨S, ⟨j, hj⟩, ⟨i, hi⟩, hS⟩
+    classical
+    refine ⟨fun k ↦ decide (k ∉ S), ?_, fun k l hlk ↦ ?_⟩
+    · rintro (_ | _)
+      exacts [⟨j, by simpa using hj⟩, ⟨i, by simpa using hi⟩]
+    · simp only [Bool.lt_iff, decide_eq_false_iff_not, not_not, decide_eq_true_eq] at hlk
+      exact hS k hlk.2 l hlk.1
 
 /-- `isReducible_iff_exists_set` with a `Finset`. -/
 theorem isReducible_iff_exists_finset [Fintype n] {A : Matrix n n R} : A.IsReducible ↔
@@ -102,26 +114,6 @@ theorem IsIrred.exists_ne_zero [Fintype n] [DecidableEq n] {A : Matrix n n R} (h
   · obtain ⟨x, hx⟩ := hX
     exact fun hc ↦ Finset.mem_compl.1 (hc ▸ Finset.mem_univ x) hx
   · exact h i (by simpa using hi) j (Finset.mem_compl.1 hj)
-
-/-- `A` is reducible iff it is block triangular (`Matrix.BlockTriangular`) with respect to a
-labelling `b : n → Bool` that takes both values. The first block is `b ⁻¹' {false}`. -/
-theorem isReducible_iff_blockTriangular {A : Matrix n n R} : A.IsReducible ↔
-    ∃ b : n → Bool, Function.Surjective b ∧ A.BlockTriangular b := by
-  rw [isReducible_iff_exists_set]
-  constructor
-  · rintro ⟨S, ⟨j, hj⟩, ⟨i, hi⟩, hS⟩
-    classical
-    refine ⟨fun k => decide (k ∉ S), ?_, fun k l hlk => ?_⟩
-    · rintro (_ | _)
-      exacts [⟨j, by simpa using hj⟩, ⟨i, by simpa using hi⟩]
-    · simp only [Bool.lt_iff, decide_eq_false_iff_not, not_not, decide_eq_true_eq] at hlk
-      exact hS k hlk.2 l hlk.1
-  · rintro ⟨b, hb, hA⟩
-    obtain ⟨j, hj⟩ := hb false
-    obtain ⟨i, hi⟩ := hb true
-    refine ⟨{k | b k = false}, ⟨j, hj⟩, ⟨i, by simp [hi]⟩, fun k hk l hl => hA ?_⟩
-    simp_all
-
 
 theorem blockTriangular_of_subset (A : Matrix n n R) (S : Finset n)
     (hS : ∀ i ∉ S, ∀ j ∈ S, A i j = 0) : A.BlockTriangular (fun i ↦ i ∉ S) := by

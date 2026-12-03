@@ -141,38 +141,49 @@ omit [Fintype n] [DecidableEq n] in
 /-- A shortest path `i = f 0 → ⋯ → f m = j` in the digraph of an irreducible matrix. It visits
 no vertex twice and has no forward shortcuts.
 
-Let `d k` be the length of a shortest path from `i` to `k`. Each edge `k → l` gives
+Every vertex is reachable from `i`: the unreachable vertices form a set with no edges into it.
+Let `d k` be the length of a shortest walk from `i` to `k`. Each edge `k → l` gives
 `d l ≤ d k + 1`, and every `l ≠ i` has a predecessor `k` with `d k = d l - 1`. Walking back from
 `j` along predecessors gives `f` with `d (f s) = s`, which forces both properties. -/
-theorem IsIrred.exists_shortest_path {A : Matrix n n R} (hA : A.IsIrred) (i j : n) :
+theorem IsIrred.exists_shortest_path [Finite n] {A : Matrix n n R} (hA : A.IsIrred) (i j : n) :
     ∃ (m : ℕ) (f : ℕ → n), f 0 = i ∧ f m = j ∧ (∀ s < m, A (f s) (f (s + 1)) ≠ 0) ∧
       (∀ s ≤ m, ∀ t ≤ m, s + 1 < t → A (f s) (f t) = 0) ∧
       ∀ s ≤ m, ∀ t ≤ m, f s = f t → s = t := by
-  let := A.toQuiver'
-  have hex (k : n) : ∃ ℓ, ∃ p : Quiver.Path i k, p.length = ℓ :=
-    let ⟨p⟩ := hA i k
-    ⟨_, p, rfl⟩
   classical
+  -- `W ℓ k`: a walk of length `ℓ` from `i` to `k` along nonzero entries
+  let W : ℕ → n → Prop := fun ℓ k ↦
+    ∃ f : ℕ → n, f 0 = i ∧ f ℓ = k ∧ ∀ s < ℓ, A (f s) (f (s + 1)) ≠ 0
+  have hext {ℓ k l} (hw : W ℓ k) (h : A k l ≠ 0) : W (ℓ + 1) l := by
+    obtain ⟨f, h0, hk, hf⟩ := hw
+    refine ⟨fun t ↦ if t ≤ ℓ then f t else l, by simp [h0], by simp, fun s hs ↦ ?_⟩
+    by_cases hsl : s + 1 ≤ ℓ
+    · simpa [hsl, show s ≤ ℓ by omega] using hf s (by omega)
+    · obtain rfl : s = ℓ := by omega
+      simpa [hk] using h
+  have hex (k : n) : ∃ ℓ, W ℓ k := by
+    by_contra hk
+    refine isReducible_iff_exists_set.2
+      ⟨{k | ¬ ∃ ℓ, W ℓ k}, ⟨k, hk⟩, ⟨i, by simpa using ⟨0, fun _ ↦ i, rfl, rfl, by simp⟩⟩,
+        fun x hx y hy ↦ ?_⟩ hA
+    by_contra h
+    obtain ⟨ℓ, hw⟩ := not_not.1 hx
+    exact hy ⟨ℓ + 1, hext hw h⟩
   let d : n → ℕ := fun k ↦ Nat.find (hex k)
-  have hd (k : n) : ∃ p : Quiver.Path i k, p.length = d k := Nat.find_spec (hex k)
-  have hle {k : n} (p : Quiver.Path i k) : d k ≤ p.length := Nat.find_min' _ ⟨p, rfl⟩
-  have hedge {k l : n} (h : A k l ≠ 0) : d l ≤ d k + 1 := by
-    obtain ⟨p, hp⟩ := hd k
-    have := hle (p.cons ⟨h⟩)
-    rwa [Quiver.Path.length_cons, hp] at this
+  have hd (k : n) : W (d k) k := Nat.find_spec (hex k)
+  have hle {ℓ k} (hw : W ℓ k) : d k ≤ ℓ := Nat.find_min' _ hw
+  have hedge {k l : n} (h : A k l ≠ 0) : d l ≤ d k + 1 := hle (hext (hd k) h)
   have hpred (l : n) (s : ℕ) (hl : d l = s + 1) : ∃ k, d k = s ∧ A k l ≠ 0 := by
-    obtain ⟨p, hp⟩ := hd l
-    cases p with
-    | nil => simp at hp; omega
-    | cons q e =>
-      have h₁ := hle q
-      have h₂ := hedge e.down
-      rw [Quiver.Path.length_cons] at hp
-      exact ⟨_, by omega, e.down⟩
+    obtain ⟨f, h0, hfl, hf⟩ := hd l
+    rw [hl] at hfl hf
+    have he : A (f s) l ≠ 0 := hfl ▸ hf s (by omega)
+    have h₁ : d (f s) ≤ s := hle ⟨f, h0, rfl, fun t ht ↦ hf t (by omega)⟩
+    have h₂ := hedge he
+    exact ⟨f s, by omega, he⟩
   have hzero (l : n) (hl : d l = 0) : l = i := by
-    obtain ⟨p, hp⟩ := hd l
-    exact (p.eq_of_length_zero (hp.trans hl)).symm
-  have hdi : d i = 0 := Nat.le_zero.1 (hle Quiver.Path.nil)
+    obtain ⟨f, h0, hfl, -⟩ := hd l
+    rw [hl] at hfl
+    exact hfl.symm.trans h0
+  have hdi : d i = 0 := Nat.le_zero.1 (hle ⟨fun _ ↦ i, rfl, rfl, by simp⟩)
   have key : ∀ s l, d l = s → ∃ f : ℕ → n, f 0 = i ∧ f s = l ∧
       (∀ t < s, A (f t) (f (t + 1)) ≠ 0) ∧ ∀ t ≤ s, d (f t) = t := by
     intro s
@@ -213,7 +224,7 @@ omit [Fintype n] in
 /-- For irreducible `A` over a domain and any `i`, `j`, some principal submatrix containing `i`
 and `j` has a nonzero `(i, j)` adjugate entry: take the vertex set of a shortest path from `i` to
 `j`, ordered along the path, and apply `adjugate_apply_zero_last_of_hessenberg`. -/
-theorem IsIrred.exists_adjugate_principalSubmatrix_ne_zero [CommRing R] [IsDomain R]
+theorem IsIrred.exists_adjugate_principalSubmatrix_ne_zero [Finite n] [CommRing R] [IsDomain R]
     {A : Matrix n n R} (hA : A.IsIrred) (i j : n) :
     ∃ (S : Finset n) (hi : i ∈ S) (hj : j ∈ S),
       (A.principalSubmatrix S).adjugate ⟨i, hi⟩ ⟨j, hj⟩ ≠ 0 := by
