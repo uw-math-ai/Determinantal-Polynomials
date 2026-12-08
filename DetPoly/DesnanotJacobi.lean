@@ -12,27 +12,32 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 /-!
 # The Desnanot–Jacobi identity
 
-For `i ≠ j`, `adj(M)ᵢᵢ adj(M)ⱼⱼ - adj(M)ᵢⱼ adj(M)ⱼᵢ = det M · det M[{i,j}ᶜ, {i,j}ᶜ]`, where the
-minor is `M.submatrix (↑) (↑)` on `{k // k ≠ i ∧ k ≠ j}`
-(`Matrix.adjugate_mul_adjugate_sub_adjugate_mul_adjugate`). Stating it with the adjugate avoids
-signs. This is the Dodgson condensation step and the key identity behind Theorem 2.3.
+This file proves the Desnanot–Jacobi identity (also called the Lewis Carroll identity, or
+Dodgson condensation). Write `M[I, J]` for the submatrix of `M` keeping rows `I` and columns `J`.
+
+## Main results
+
+* `Matrix.adjugate_mul_adjugate_sub_adjugate_mul_adjugate`: for `i ≠ j` in any finite index type,
+  `adj(M)ᵢᵢ adj(M)ⱼⱼ - adj(M)ᵢⱼ adj(M)ⱼᵢ = det M · det M[{i,j}ᶜ, {i,j}ᶜ]`. The adjugate form needs
+  no signs.
+* `Matrix.det_mul_det_submatrix_succAbove_comp_succAbove`: the same identity on `Fin (n + 2)` in
+  terms of minors, deleting `i` and `i' = i.succAbove j`:
+  `det M · det M[{i,i'}ᶜ, {i,i'}ᶜ] =
+    det M[{i}ᶜ, {i}ᶜ] · det M[{i'}ᶜ, {i'}ᶜ] - det M[{i}ᶜ, {i'}ᶜ] · det M[{i'}ᶜ, {i}ᶜ]`.
+* `Matrix.det_mul_det_submatrix_succ_comp_castSucc`: Dodgson's form, deleting the first and last
+  rows and columns.
 
 ## Proof outline
 
-Let `C` be the identity with columns `i`, `j` replaced by those of `adjugate M`, and let
+Let `C` be the identity matrix with columns `i` and `j` replaced by those of `adjugate M`, and let
 `S = {k // k ≠ i ∧ k ≠ j}`. Both `C` and `M * C` are block triangular with respect to `S`, so
-* `det C = adj(M)ᵢᵢ adj(M)ⱼⱼ - adj(M)ᵢⱼ adj(M)ⱼᵢ`, and
-* `det (M * C) = (det M)² · det M[S]`.
+`det C = adj(M)ᵢᵢ adj(M)ⱼⱼ - adj(M)ᵢⱼ adj(M)ⱼᵢ` and `det (M * C) = (det M)² · det M[S, S]`.
+This gives the identity multiplied by `det M`. We cancel `det M` for the generic matrix
+`mvPolynomialX n n ℤ`, whose determinant is a nonzero element of a domain, and then specialize.
 
-Hence `det M · LHS = det M · (det M · det M[S])` over any commutative ring. To cancel `det M`,
-prove the identity for the generic matrix `mvPolynomialX n n ℤ` (whose determinant is nonzero in
-an integral domain) and specialize.
-
-## Implementation notes
-
-The block-triangular steps use Mathlib's `Matrix.twoBlockTriangular_det`, which splits the index
-type by a predicate (here `fun k ↦ k ≠ i ∧ k ≠ j`) without reindexing to a sum type. Its blocks
-are `toSquareBlockProp`s, definitionally equal to `submatrix (↑) (↑)`.
+The block triangular steps use `Matrix.twoBlockTriangular_det`, which splits the index type by a
+predicate without reindexing. Its blocks are `toSquareBlockProp`s, which are definitionally
+`submatrix (↑) (↑)`.
 -/
 
 public section
@@ -41,7 +46,7 @@ variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 
 namespace Matrix
 
-/-- The determinant of the block of `N` on a two-element set `{i, j}`. -/
+/-- The determinant of the block of `N` on a two-element set `{i, j}`, given as a predicate. -/
 theorem det_toSquareBlockProp_pair (N : Matrix n n R) {i j : n}
     (hij : i ≠ j) {p : n → Prop} [DecidablePred p] (hp : ∀ x, p x ↔ x = i ∨ x = j) :
     (N.toSquareBlockProp p).det = N i i * N j j - N i j * N j i := by
@@ -75,8 +80,8 @@ private theorem det_adjugateCols (M : Matrix n n R) {i j : n} (hij : i ≠ j) :
     have hkl : k ≠ l := by rintro rfl; exact hk hl
     simp [adjugateCols, hl.1, hl.2, hkl]
 
-/-- Columns `i`, `j` of `M * adjugateCols M i j` are `det M • eᵢ`, `det M • eⱼ` (by
-`mul_adjugate`), and the other columns are those of `M`. -/
+/-- By `mul_adjugate`, columns `i` and `j` of `M * adjugateCols M i j` are `det M • eᵢ` and
+`det M • eⱼ`; the other columns are those of `M`. -/
 private theorem mul_adjugateCols_apply (M : Matrix n n R) (i j k l : n) :
     (M * adjugateCols M i j) k l =
       if l = i ∨ l = j then (M.det • (1 : Matrix n n R)) k l else M k l := by
@@ -128,6 +133,70 @@ theorem adjugate_mul_adjugate_sub_adjugate_mul_adjugate (M : Matrix n n R) {i j 
     rwa [← hA, ← AlgHom.map_adjugate]
   exact mul_left_cancel₀ (det_mvPolynomialX_ne_zero n ℤ)
     (det_mul_adjugate_mul_adjugate_sub_adjugate_mul_adjugate A hij)
+
+/-! ### Specialization to `Fin`
+
+On `Fin (m + 2)`, `i.succAbove ∘ j.succAbove : Fin m → Fin (m + 2)` enumerates the indices other
+than `i` and `i.succAbove j`. By `adjugate_fin_succ_eq_det_submatrix`, each adjugate entry is a
+minor times a sign, and the signs cancel in pairs. -/
+
+section Fin
+
+variable {m : ℕ}
+
+/-- `i.succAbove ∘ j.succAbove` as an equivalence onto the indices other than `i` and
+`i.succAbove j`. -/
+private noncomputable def finSuccAboveSuccAboveEquiv (i : Fin (m + 2)) (j : Fin (m + 1)) :
+    Fin m ≃ {k // k ≠ i ∧ k ≠ i.succAbove j} :=
+  Equiv.ofBijective
+    (fun x ↦ ⟨i.succAbove (j.succAbove x), Fin.succAbove_ne i _,
+      Fin.succAbove_right_injective.ne (Fin.succAbove_ne j x)⟩) <| by
+    constructor
+    · -- injective, since `succAbove` is injective
+      intro x y hxy
+      simpa using hxy
+    · -- surjective: write `k = i.succAbove k'`, then `k' = j.succAbove x` since `k' ≠ j`
+      rintro ⟨k, hki, hkj⟩
+      obtain ⟨k', rfl⟩ := Fin.exists_succAbove_eq hki
+      have hk'j : k' ≠ j := ne_of_apply_ne i.succAbove hkj
+      obtain ⟨x, rfl⟩ := Fin.exists_succAbove_eq hk'j
+      exact ⟨x, rfl⟩
+
+/-- Deleting `i` and `i.succAbove j` via `succAbove` or via a subtype gives the same minor. -/
+private theorem det_submatrix_succAbove_comp_succAbove
+    (M : Matrix (Fin (m + 2)) (Fin (m + 2)) R) (i : Fin (m + 2)) (j : Fin (m + 1)) :
+    (M.submatrix (i.succAbove ∘ j.succAbove) (i.succAbove ∘ j.succAbove)).det =
+      (M.submatrix ((↑) : {k // k ≠ i ∧ k ≠ i.succAbove j} → _) (↑)).det := by
+  rw [← det_submatrix_equiv_self (finSuccAboveSuccAboveEquiv i j)]
+  rfl
+
+/-- The **Desnanot–Jacobi identity** on `Fin (m + 2)`, deleting rows and columns `i` and
+`i' = i.succAbove j`. -/
+theorem det_mul_det_submatrix_succAbove_comp_succAbove
+    (M : Matrix (Fin (m + 2)) (Fin (m + 2)) R) (i : Fin (m + 2)) (j : Fin (m + 1)) :
+    M.det * (M.submatrix (i.succAbove ∘ j.succAbove) (i.succAbove ∘ j.succAbove)).det =
+      (M.submatrix i.succAbove i.succAbove).det *
+          (M.submatrix (i.succAbove j).succAbove (i.succAbove j).succAbove).det -
+        (M.submatrix i.succAbove (i.succAbove j).succAbove).det *
+          (M.submatrix (i.succAbove j).succAbove i.succAbove).det := by
+  rw [det_submatrix_succAbove_comp_succAbove,
+    ← adjugate_mul_adjugate_sub_adjugate_mul_adjugate M (Fin.succAbove_ne i j).symm]
+  -- each adjugate entry is a minor times a sign, and the signs cancel in pairs
+  simp only [adjugate_fin_succ_eq_det_submatrix]
+  ring_nf
+  simp
+
+/-- The **Desnanot–Jacobi identity** in Dodgson's form, deleting the first and last rows and
+columns: `det M · det M_interior = det M_NW · det M_SE - det M_NE · det M_SW`, where, e.g., `M_NW`
+deletes the first row and column. -/
+theorem det_mul_det_submatrix_succ_comp_castSucc (M : Matrix (Fin (m + 2)) (Fin (m + 2)) R) :
+    M.det * (M.submatrix (Fin.succ ∘ Fin.castSucc) (Fin.succ ∘ Fin.castSucc)).det =
+      (M.submatrix Fin.succ Fin.succ).det * (M.submatrix Fin.castSucc Fin.castSucc).det -
+        (M.submatrix Fin.succ Fin.castSucc).det * (M.submatrix Fin.castSucc Fin.succ).det := by
+  simpa using
+    det_mul_det_submatrix_succAbove_comp_succAbove M 0 (Fin.last m)
+
+end Fin
 
 end Matrix
 
